@@ -1,4 +1,4 @@
-import type { UserRole } from "../../generated/prisma/client.js";
+import type { RiderStatus, UserRole } from "../../generated/prisma/client.js";
 
 declare global {
     namespace Express {
@@ -6,9 +6,14 @@ declare global {
             sub: string;
             role: UserRole;
         }
+        interface RiderPayload {
+            id: string;
+            status: RiderStatus;
+        }
 
         interface Request {
             user?: UserPayload;
+            rider?: RiderPayload;
         }
     }
 }

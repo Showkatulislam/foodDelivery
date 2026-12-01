@@ -19,7 +19,8 @@
         "prepare": "husky",
         "db:migrate": "npx prisma migrate dev",
         "db:generate": "npx prisma generate",
-        "db:studio": "npx prisma studio"
+        "db:studio": "npx prisma studio",
+        "test:integration": "vitest run --config vitest.integration.config.ts"
     },
     "lint-staged": {
         "*.{ts,tsx,js,mjs,cjs}": [
@@ -62,6 +63,7 @@
         "@types/node": "^26.6.6",
         "@types/nodemailer": "^8.0.2",
         "@types/pg": "^8.23.1",
+        "@types/supertest": "^7.2.1",
         "eslint": "10.15.0",
         "globals": "17.14.0",
         "husky": "^9.1.7",
@@ -69,6 +71,7 @@
         "pino-pretty": "^13.2.0",
         "prettier": "^3.10.1",
         "prisma": "^7.10.1",
+        "supertest": "^7.3.2",
         "tsx": "^4.23.15",
         "typescript": "6.0.3",
         "typescript-eslint": "8.73.0",

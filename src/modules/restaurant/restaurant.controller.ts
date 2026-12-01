@@ -21,9 +21,8 @@ export class RestaurantController {
         });
     }
     public async getRestaurants(req: Request, res: Response): Promise<void> {
-        const restaurants = await this.restaurantService.getRestaurants(
-            req.query as unknown as RestaurantListQueryDTO,
-        );
+        const query = res.locals.validated as RestaurantListQueryDTO;
+        const restaurants = await this.restaurantService.getRestaurants(query);
 
         sendResponse(res, {
             success: true,

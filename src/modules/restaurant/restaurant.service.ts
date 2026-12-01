@@ -126,4 +126,13 @@ export class RestaurantService {
             },
         };
     }
+
+    public async getRestaurantById(restaurantId: string): Promise<Restaurant> {
+        const restaurant = await this.restaurantRepository.findById(restaurantId);
+
+        if (!restaurant || !restaurant.isActive) {
+            throw new AppError("Restaurant not found", 404, "RESTAURANT_NOT_FOUND");
+        }
+        return restaurant;
+    }
 }

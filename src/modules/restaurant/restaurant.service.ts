@@ -1,0 +1,66 @@
+import type { Restaurant, RestaurantMembership } from "../../../generated/prisma/client.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import type { CreateRestaurantDTO } from "./dto/create-restaurant.dto.js";
+import type { IRestaurantRepository } from "./restaurant.repository.interface.js";
+import { generateSlug } from "./utils/slug.util.js";
+
+export class RestaurantService {
+    constructor(private readonly restaurantRepository: IRestaurantRepository) {}
+
+    private async generateUniqueSlug(name: string): Promise<string> {
+        const baseSlug = generateSlug(name);
+        if (!baseSlug) {
+            throw new AppError(
+                "Unable to generate restaurant slug",
+                400,
+                "INVALID_RESTAURANT_NAME",
+            );
+        }
+
+        let slug = baseSlug;
+        let counter = 1;
+
+        while (await this.restaurantRepository.findBySlug(slug)) {
+            counter++;
+            slug = `${baseSlug}-${counter}`;
+        }
+
+        return slug;
+    }
+
+    private async getAuthorizeMembership(
+        restaurantId: string,
+        userId: string,
+    ): Promise<RestaurantMembership> {
+        const membership = await this.restaurantRepository.findActiveMembership(
+            restaurantId,
+            userId,
+        );
+
+        if (!membership) {
+            throw new AppError(
+                "You are not an active member of this restaurant.",
+                403,
+                "RESTAURANT_ACCESS_DENIED",
+            );
+        }
+
+        if (membership.role !== "OWNER" && membership.role !== "MANAGER") {
+            throw new AppError(
+                "You do not have permission to manage this restaurant",
+                403,
+                "RESTAURANT_PERMISSION_DENIDED",
+            );
+        }
+        return membership;
+    }
+
+    public async createRestaurant(
+        data: CreateRestaurantDTO,
+        ownerId: string,
+    ): Promise<Restaurant | null> {
+        const slug = await this.generateUniqueSlug(data.name);
+
+        return await this.restaurantRepository.createWithOwner(data, slug, ownerId);
+    }
+}

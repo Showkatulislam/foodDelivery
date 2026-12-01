@@ -10,46 +10,38 @@ export const authenticate = async (
 ): Promise<void> => {
     const authHeader = req.headers.authorization;
 
-    if (!authHeader) {
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
         return next(
             new AppError("Authentication token is required.", 401, "AUTHENTICATION_REQUIRED"),
         );
     }
 
-    const [scheme, token, ...extraParts] = authHeader.trim().split(/\s+/);
+    const token = authHeader.split(" ")[1];
 
-    if (scheme?.toLowerCase() !== "bearer" || !token || extraParts.length > 0) {
-        return next(new AppError("Invalid authorization header.", 401, "INVALID_TOKEN"));
+    if (!token) {
+        return next(new AppError("Invalid authentication token.", 401, "INVALID_TOKEN"));
     }
 
     let userId: string;
 
     try {
         userId = tokenService.verifyAccessToken(token);
-    } catch (error) {
-        return next(error);
+    } catch {
+        return next(new AppError("Invalid or expired authentication token.", 401, "INVALID_TOKEN"));
     }
 
-    try {
-        const user = await authRepository.findById(userId);
+    const user = await authRepository.findById(userId);
 
-        if (!user || !user.isActive) {
-            return next(
-                new AppError(
-                    "Your account is inactive or no longer exists.",
-                    401,
-                    "ACCOUNT_INACTIVE",
-                ),
-            );
-        }
-
-        req.user = {
-            sub: user.id,
-            role: user.role,
-        };
-
-        next();
-    } catch (error) {
-        next(error);
+    if (!user || !user.isActive) {
+        return next(
+            new AppError("Your account is inactive or no longer exists.", 401, "ACCOUNT_INACTIVE"),
+        );
     }
+
+    req.user = {
+        sub: user.id,
+        role: user.role,
+    };
+
+    next();
 };

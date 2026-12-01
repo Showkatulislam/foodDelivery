@@ -1,6 +1,8 @@
 import type { Restaurant, RestaurantMembership } from "../../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import type { CreateRestaurantDTO } from "./dto/create-restaurant.dto.js";
+import type { updateRestaurantStatusDTO } from "./dto/update-restaurant-status.dto.js";
+import type { updateResturantDTO } from "./dto/update-restaurant.js";
 import type { IRestaurantRepository } from "./restaurant.repository.interface.js";
 import { generateSlug } from "./utils/slug.util.js";
 
@@ -62,5 +64,41 @@ export class RestaurantService {
         const slug = await this.generateUniqueSlug(data.name);
 
         return await this.restaurantRepository.createWithOwner(data, slug, ownerId);
+    }
+
+    public async updateRestaurant(
+        restaurantId: string,
+        userId: string,
+        data: updateResturantDTO,
+    ): Promise<Restaurant> {
+        await this.getAuthorizeMembership(restaurantId, userId);
+        const restaurant = await this.restaurantRepository.findById(restaurantId);
+
+        if (!restaurant) {
+            throw new AppError("Restaurant not found.", 404, "RESTAURANT_NOT_FOUND");
+        }
+        return await this.restaurantRepository.update(restaurantId, data);
+    }
+
+    public async updateRestaurantStatus(
+        restaurantId: string,
+        userId: string,
+        data: updateRestaurantStatusDTO,
+    ): Promise<Restaurant> {
+        await this.getAuthorizeMembership(restaurantId, userId);
+        const restaurant = await this.restaurantRepository.findById(restaurantId);
+
+        if (!restaurant) {
+            throw new AppError("Restaurant not found.", 404, "RESTAURANT_NOT_FOUND");
+        }
+        if (restaurant.isActive === data.isActive) {
+            throw new AppError(
+                `Restaurant is already ${data.isActive ? "active" : "inactive"}`,
+                409,
+                "RESTAURANT_STATUS_UNCHANGED.",
+            );
+        }
+
+        return await this.restaurantRepository.updateStatus(restaurantId, data);
     }
 }

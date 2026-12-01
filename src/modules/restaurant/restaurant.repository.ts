@@ -6,7 +6,7 @@ import type { CreateRestaurantDTO } from "./dto/create-restaurant.dto.js";
 import type { Restaurant, RestaurantMembership } from "../../../generated/prisma/client.js";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import type { updateResturantDTO } from "./dto/update-restaurant.js";
-import type { RestaurantListQueryDTO } from "./dto/resttaurant-list-query.dto.js";
+import type { RestaurantListQueryDTO } from "./dto/restaurant-list-query.dto.js";
 import type { updateRestaurantStatusDTO } from "./dto/update-restaurant-status.dto.js";
 
 export class RestaurantRepository implements IRestaurantRepository {

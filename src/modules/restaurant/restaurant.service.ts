@@ -1,10 +1,21 @@
 import type { Restaurant, RestaurantMembership } from "../../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import type { CreateRestaurantDTO } from "./dto/create-restaurant.dto.js";
+import type { RestaurantListQueryDTO } from "./dto/restaurant-list-query.dto.js";
 import type { updateRestaurantStatusDTO } from "./dto/update-restaurant-status.dto.js";
 import type { updateResturantDTO } from "./dto/update-restaurant.js";
 import type { IRestaurantRepository } from "./restaurant.repository.interface.js";
 import { generateSlug } from "./utils/slug.util.js";
+
+export interface RestaurantListResponse {
+    restaurants: Restaurant[];
+    meta: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
+}
 
 export class RestaurantService {
     constructor(private readonly restaurantRepository: IRestaurantRepository) {}
@@ -100,5 +111,19 @@ export class RestaurantService {
         }
 
         return await this.restaurantRepository.updateStatus(restaurantId, data);
+    }
+
+    public async getRestaurants(query: RestaurantListQueryDTO): Promise<RestaurantListResponse> {
+        const { restaurants, total } = await this.restaurantRepository.findAll(query);
+
+        return {
+            restaurants,
+            meta: {
+                page: query.page,
+                limit: query.limit,
+                total,
+                totalPages: Math.ceil(total / query.limit),
+            },
+        };
     }
 }

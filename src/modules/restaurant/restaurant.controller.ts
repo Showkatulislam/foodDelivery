@@ -16,7 +16,7 @@ export class RestaurantController {
         sendResponse(res, {
             success: true,
             message: "Restarant created Successfully.",
-            statusCode: 200,
+            statusCode: 201,
             data: restaurant,
         });
     }

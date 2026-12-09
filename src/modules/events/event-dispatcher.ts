@@ -1,34 +1,50 @@
-import type { DomainEvent } from "./event.interface.js";
 import type { EventHandler } from "./event-handler.type.js";
+import type { DomainEvent } from "./event.interface.js";
 
-type RegisteredEventHandler = (event: DomainEvent) => Promise<void> | void;
+interface RegisteredEventHandler {
+    name: string;
+    handler: (event: DomainEvent) => Promise<void> | void;
+}
 
 export class EventDispatcher {
-    private readonly handlers: Map<string, Set<RegisteredEventHandler>> = new Map();
+    private readonly hanlders: Map<string, Set<RegisteredEventHandler>> = new Map();
 
     public register<TEvent extends DomainEvent>(
         eventType: TEvent["eventType"],
-        handler: EventHandler<TEvent>,
+        hanlder: EventHandler<TEvent>,
+        hanlderName: string,
     ): void {
-        const registeredHandlers = this.handlers.get(eventType) ?? new Set();
+        const registeredHanlders = this.hanlders.get(eventType) ?? new Set();
 
-        const wrappedHandler: RegisteredEventHandler = (event) => {
-            return handler(event as TEvent);
+        const wrapperHandler: RegisteredEventHandler = {
+            name: hanlderName,
+            handler: (event) => hanlder(event as TEvent),
         };
 
-        registeredHandlers.add(wrappedHandler);
-
-        this.handlers.set(eventType, registeredHandlers);
+        registeredHanlders.add(wrapperHandler);
+        this.hanlders.set(eventType, registeredHanlders);
     }
-
     public async dispatch(event: DomainEvent): Promise<void> {
-        const registeredHandlers = this.handlers.get(event.eventType);
+        const registeredHanlders = this.hanlders.get(event.eventType);
 
-        if (!registeredHandlers || registeredHandlers.size === 0) {
+        if (!registeredHanlders || registeredHanlders.size === 0) {
             return;
         }
+        const results = await Promise.allSettled(
+            Array.from(registeredHanlders).map((registeredHandler) =>
+                registeredHandler.handler(event),
+            ),
+        );
 
-        await Promise.all(Array.from(registeredHandlers).map((handler) => handler(event)));
+        results.forEach((result) => {
+            if (result.status === "rejected") {
+                console.error(
+                    `
+                    [EventDispatcher] Handler failed for ${event.eventType}:`,
+                    result.reason,
+                );
+            }
+        });
     }
 }
 

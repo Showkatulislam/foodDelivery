@@ -25,6 +25,8 @@ import type {
 import { ordersRepository } from "./orders.repository.js";
 import { validateOrderStatusTransition } from "./utils/order-status-transition.js";
 import type { OrderStatusActor } from "./utils/order-status-permission.js";
+import { createOrderPlacedEvent } from "../events/order/order-placed.factory.js";
+import { eventDispatcher } from "../events/event-dispatcher.js";
 
 interface OrdersServiceConfig {
     deliveryFee: string;
@@ -233,7 +235,7 @@ export class OrdersService {
     }
 
     public async createOrder(userId: string, data: createOrderDTO): Promise<OrderWithDetails> {
-        return this.ordersRepository.withTransaction(async (repository) => {
+        const order = await this.ordersRepository.withTransaction(async (repository) => {
             await this.validateRestaurant(repository, data.restaurantId);
 
             const menuItems = await this.validateMenuItems(
@@ -287,6 +289,17 @@ export class OrdersService {
                 items: calculatedItems.items,
             });
         });
+
+        const OrderPlacedEvent = createOrderPlacedEvent({
+            orderId: order.id,
+            customerId: order.userId,
+            restaurantId: order.restaurantId,
+            totalAmount: order.totalAmount.toString(),
+        });
+
+        await eventDispatcher.dispatch(OrderPlacedEvent);
+
+        return order;
     }
 
     public async getOrderById(orderId: string, userId: string): Promise<OrderWithDetails> {

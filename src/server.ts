@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./infrastructure/database/prisma.js";
+import { registerEventHanlders } from "./modules/events/event.registration.js";
 
 let httpServer: Server | undefined;
 let isShuttingDown = false;
@@ -12,6 +13,9 @@ const startServer = async (): Promise<void> => {
         await prisma.$connect();
 
         console.log("PostgreSQL connected successfully.");
+
+        registerEventHanlders();
+        console.log("Event handlers registered successfully.");
 
         httpServer = app.listen(env.PORT, () => {
             console.log(`Server running on port ${env.PORT}`);

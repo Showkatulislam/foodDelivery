@@ -58,6 +58,13 @@ export type OrderWithDetails = Prisma.OrderGetPayload<{
     };
 }>;
 
+export interface CreateOutboxEventRepositoryInput {
+    aggregateType: string;
+    aggregateId: string;
+    eventType: string;
+    payload: Prisma.InputJsonValue;
+}
+
 export interface IOrdersTransactionRepository {
     findOrderById(orderId: string): Promise<OrderWithDetails | null>;
     updateOrderStatus(data: UpdateOrderStatusRepositoryInput): Promise<OrderWithDetails>;
@@ -71,6 +78,7 @@ export interface IOrdersTransactionRepository {
     hasActiveRestaurantMembership(userId: string, restaurantId: string): Promise<boolean>;
 
     hasAcceptedRiderAssignment(userId: string, orderId: string): Promise<boolean>;
+    createOutboxEvent(data: CreateOutboxEventRepositoryInput): Promise<void>;
 }
 
 export interface IOrdersRepository {

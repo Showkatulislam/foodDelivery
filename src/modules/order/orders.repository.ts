@@ -4,6 +4,7 @@ import { prisma } from "../../infrastructure/database/prisma.js";
 import { withTransactionRetry } from "../../shared/utils/with-transaction-retry.js";
 import type {
     CreateOrderRepositoryInput,
+    CreateOutboxEventRepositoryInput,
     IOrdersRepository,
     IOrdersTransactionRepository,
     OrderAuthorizationContext,
@@ -189,6 +190,16 @@ class OrdersTransactionRepository implements IOrdersTransactionRepository {
             },
         });
         return assignment !== null;
+    }
+    public async createOutboxEvent(data: CreateOutboxEventRepositoryInput): Promise<void> {
+        await this.tx.outboxEvent.create({
+            data: {
+                aggregateType: data.aggregateType,
+                aggregateId: data.aggregateId,
+                eventType: data.eventType,
+                payload: data.payload,
+            },
+        });
     }
 }
 

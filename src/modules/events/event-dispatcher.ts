@@ -7,40 +7,41 @@ interface RegisteredEventHandler {
 }
 
 export class EventDispatcher {
-    private readonly hanlders: Map<string, Set<RegisteredEventHandler>> = new Map();
+    private readonly handlers: Map<string, Set<RegisteredEventHandler>> = new Map();
 
     public register<TEvent extends DomainEvent>(
         eventType: TEvent["eventType"],
-        hanlder: EventHandler<TEvent>,
-        hanlderName: string,
+        handler: EventHandler<TEvent>,
+        handlerName: string,
     ): void {
-        const registeredHanlders = this.hanlders.get(eventType) ?? new Set();
+        const registeredHandlers = this.handlers.get(eventType) ?? new Set();
 
         const wrapperHandler: RegisteredEventHandler = {
-            name: hanlderName,
-            handler: (event) => hanlder(event as TEvent),
+            name: handlerName,
+            handler: (event) => handler(event as TEvent),
         };
 
-        registeredHanlders.add(wrapperHandler);
-        this.hanlders.set(eventType, registeredHanlders);
+        registeredHandlers.add(wrapperHandler);
+        this.handlers.set(eventType, registeredHandlers);
     }
-    public async dispatch(event: DomainEvent): Promise<void> {
-        const registeredHanlders = this.hanlders.get(event.eventType);
 
-        if (!registeredHanlders || registeredHanlders.size === 0) {
+    public async dispatch(event: DomainEvent): Promise<void> {
+        const registeredHandlers = this.handlers.get(event.eventType);
+
+        if (!registeredHandlers || registeredHandlers.size === 0) {
             return;
         }
+
+        const handlers = Array.from(registeredHandlers);
+
         const results = await Promise.allSettled(
-            Array.from(registeredHanlders).map((registeredHandler) =>
-                registeredHandler.handler(event),
-            ),
+            handlers.map(({ handler }) => Promise.resolve().then(() => handler(event))),
         );
 
-        results.forEach((result) => {
+        results.forEach((result, index) => {
             if (result.status === "rejected") {
                 console.error(
-                    `
-                    [EventDispatcher] Handler failed for ${event.eventType}:`,
+                    `[EventDispatcher] ${handlers[index]?.name} failed for ${event.eventType}:`,
                     result.reason,
                 );
             }

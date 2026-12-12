@@ -469,3 +469,12 @@ model OutboxEvent {
   @@index([aggregateType, aggregateId])
   @@map("outbox_events")
 }
+
+
+model ProcessedEvent{
+  id String @id @default(uuid())
+  eventId String @unique
+  processedAt DateTime @default(now())
+
+  @@map("processed_events")
+}

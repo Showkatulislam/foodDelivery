@@ -25,8 +25,6 @@ import type {
 import { ordersRepository } from "./orders.repository.js";
 import { validateOrderStatusTransition } from "./utils/order-status-transition.js";
 import type { OrderStatusActor } from "./utils/order-status-permission.js";
-import { createOrderPlacedEvent } from "../events/order/order-placed.factory.js";
-import { eventDispatcher } from "../events/event-dispatcher.js";
 
 interface OrdersServiceConfig {
     deliveryFee: string;
@@ -235,7 +233,7 @@ export class OrdersService {
     }
 
     public async createOrder(userId: string, data: createOrderDTO): Promise<OrderWithDetails> {
-        const order = await this.ordersRepository.withTransaction(async (repository) => {
+        return this.ordersRepository.withTransaction(async (repository) => {
             await this.validateRestaurant(repository, data.restaurantId);
 
             const menuItems = await this.validateMenuItems(
@@ -258,7 +256,7 @@ export class OrdersService {
 
             const orderNumber = `ORD-${randomUUID()}`;
 
-            return repository.createWithItemsAndHistory({
+            const order = await repository.createWithItemsAndHistory({
                 orderNumber,
                 userId,
                 restaurantId: data.restaurantId,
@@ -288,18 +286,26 @@ export class OrdersService {
 
                 items: calculatedItems.items,
             });
+
+            await repository.createOutboxEvent({
+                aggregateType: "Order",
+                aggregateId: order.id,
+                eventType: "OrderPlaced",
+                payload: {
+                    eventId: randomUUID(),
+                    eventType: "OrderPlaced",
+                    occurredAt: new Date().toISOString(),
+                    payload: {
+                        orderId: order.id,
+                        customerId: order.userId,
+                        restaurantId: order.restaurantId,
+                        totalAmount: order.totalAmount.toString(),
+                    },
+                },
+            });
+
+            return order;
         });
-
-        const OrderPlacedEvent = createOrderPlacedEvent({
-            orderId: order.id,
-            customerId: order.userId,
-            restaurantId: order.restaurantId,
-            totalAmount: order.totalAmount.toString(),
-        });
-
-        await eventDispatcher.dispatch(OrderPlacedEvent);
-
-        return order;
     }
 
     public async getOrderById(orderId: string, userId: string): Promise<OrderWithDetails> {
